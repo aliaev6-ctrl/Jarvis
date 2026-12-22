@@ -56,6 +56,31 @@ jobs:
           echo "Installed platforms:"
           ls "$SDK_ROOT/platforms" || true
 
+      - name: Prepare google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "Writing app/google-services.json from GOOGLE_SERVICES_JSON secret..."
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Decoding app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret..."
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+          fi
+
+          if [ ! -s app/google-services.json ]; then
+            echo "::error::Missing app/google-services.json! Add its contents as a GitHub Actions secret named GOOGLE_SERVICES_JSON (Settings -> Secrets and variables -> Actions -> New repository secret), then re-run this workflow."
+            exit 1
+          fi
+
+          # Fail fast if JSON is malformed instead of waiting 4 minutes for Kotlin compilation.
+          python3 -c 'import json; d = json.load(open("app/google-services.json")); assert "project_info" in d and "client" in d' || {
+            echo "::error::app/google-services.json is not valid Firebase google-services JSON."
+            exit 1
+          }
+          echo "Verified app/google-services.json is present and valid JSON."
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
