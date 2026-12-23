@@ -14,7 +14,9 @@ import com.example.core.ai.AiConversationTurn
 import com.example.core.ai.AiEngineProvider
 import com.example.core.ai.AiRequest
 import com.example.core.ai.AiStreamEvent
+import com.example.core.ai.GeminiErrorClassifier
 import com.example.core.ai.MAX_LONG_TERM_MEMORIES
+import com.example.core.ai.StandaloneAppCheckBootstrap
 import com.example.core.localization.AppLanguage
 import com.example.core.localization.ConversationLanguage
 import com.example.core.localization.MultilingualManager
@@ -1246,10 +1248,22 @@ class JarvisViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "AI generation failed", e)
+                val appCheckState = StandaloneAppCheckBootstrap.diagnosticState.value
+                val classified = GeminiErrorClassifier.classify(
+                    error = e,
+                    appCheckState = appCheckState,
+                    isRu = currentSettings.language == AppLanguage.RUSSIAN
+                )
+                Log.e(
+                    TAG,
+                    "AI generation failed [category=${classified.category}, " +
+                        "rootCause=${classified.rootCauseType}, " +
+                        "appCheckState=${summarizeAppCheckState(appCheckState)}]: " +
+                        classified.sanitizedCause
+                )
                 lastFailedPrompt = trimmed
                 lastFailedWasVoice = isVoiceInput
-                _aiError.value = formatFriendlyAiError(e, currentSettings.language)
+                _aiError.value = classified.userMessage
             } finally {
                 _streamingText.value = null
                 _isProcessing.value = false
@@ -1258,29 +1272,30 @@ class JarvisViewModel(
         }
     }
 
-    private fun formatFriendlyAiError(e: Exception, uiLanguage: AppLanguage): String {
-        val raw = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.message.orEmpty()
-        val lower = raw.lowercase()
-        val isRu = uiLanguage == AppLanguage.RUSSIAN
-        return when {
-            "app check" in lower || "403" in lower -> if (isRu) {
-                "Ошибка проверки безопасности App Check (HTTP 403). Убедитесь, что приложение запущено через среду AI Studio с настроенным Firebase AI Logic."
-            } else {
-                "App Check attestation failed (HTTP 403). Ensure Firebase AI Logic is provisioned for this build."
+    private fun summarizeAppCheckState(
+        state: com.example.core.ai.AppCheckDiagnosticState
+    ): String = when (state) {
+        com.example.core.ai.AppCheckDiagnosticState.NotInitialized -> "NOT_INITIALIZED"
+        is com.example.core.ai.AppCheckDiagnosticState.MissingConfiguration -> "MISSING_CONFIG"
+        is com.example.core.ai.AppCheckDiagnosticState.InitializationFailed ->
+            "INIT_FAILED(${state.errorType})"
+        is com.example.core.ai.AppCheckDiagnosticState.ProviderInstalled -> {
+            val tokenSummary = when (val ts = state.tokenStatus) {
+                com.example.core.ai.AppCheckTokenStatus.NotChecked -> "NOT_CHECKED"
+                com.example.core.ai.AppCheckTokenStatus.Pending -> "PENDING"
+                is com.example.core.ai.AppCheckTokenStatus.Valid -> "VALID"
+                is com.example.core.ai.AppCheckTokenStatus.Failed -> "FAILED(${ts.errorType})"
             }
-            "unable to resolve host" in lower || "network" in lower || "failed to connect" in lower -> if (isRu) {
-                "Нет подключения к сети. Проверьте интернет или переключитесь на локальный офлайн-режим в настройках."
-            } else {
-                "No network connection. Check your internet or switch to Local Offline Engine in Settings."
-            }
-            "429" in lower || "quota" in lower || "resource_exhausted" in lower -> if (isRu) {
-                "Превышен лимит запросов к Gemini. Повторите через несколько секунд."
-            } else {
-                "Gemini rate limit reached. Please retry in a few seconds."
-            }
-            raw.isNotBlank() -> raw
-            else -> if (isRu) "Не удалось получить ответ от Gemini." else "Failed to receive a response from Gemini."
+            "${state.provider.name}/$tokenSummary"
         }
+    }
+
+    private fun formatFriendlyAiError(e: Exception, uiLanguage: AppLanguage): String {
+        return GeminiErrorClassifier.classify(
+            error = e,
+            appCheckState = StandaloneAppCheckBootstrap.diagnosticState.value,
+            isRu = uiLanguage == AppLanguage.RUSSIAN
+        ).userMessage
     }
 
     fun emitToast(message: String) {

@@ -47,7 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.core.ai.configureAppCheck
+import com.example.core.ai.StandaloneAppCheckBootstrap
 import com.example.core.auth.onGoogleSignInClicked
 import com.example.core.auth.signOutGoogle
 import com.example.core.localization.AppLanguage
@@ -75,8 +75,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // STEP 1: Configure App Check with launch intent before any UI, ViewModel, or Firebase calls.
-        configureAppCheck(this, intent)
+        // STEP 1: Ensure App Check is active and apply explicit debug token only if supplied via Intent.
+        StandaloneAppCheckBootstrap.handleActivityIntent(this, intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),

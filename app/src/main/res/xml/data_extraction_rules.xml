@@ -5,15 +5,15 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Exclude App Check debug flags and token stores without disabling backup for user data.
+             Android data extraction XML does not support wildcards (*), so exact default persistenceKey filenames are listed. -->
+        <exclude domain="sharedpref" path="jarvis_app_check_prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="jarvis_app_check_prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

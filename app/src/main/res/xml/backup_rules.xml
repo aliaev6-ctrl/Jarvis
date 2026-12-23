@@ -6,8 +6,9 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- Exclude App Check debug flags and token stores without disabling backup for user data.
+         Android backup XML does not support wildcards (*), so exact default persistenceKey filenames are listed. -->
+    <exclude domain="sharedpref" path="jarvis_app_check_prefs.xml" />
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.W0RFRkFVTFRd+MToyNzM5ODcwNzc3MTY6YW5kcm9pZDo5NzRkMDdmNjRlNTY5ZWE3ZDFjZmMx.xml" />
 </full-backup-content>
